@@ -127,7 +127,7 @@ jobs:
 
       - name: Generate SBOM (Syft)
         if: ${{ !inputs.dry-run }}
-        uses: anchore/sbom-action@v0.17.0
+        uses: anchore/sbom-action@v0.24.0
         with:
           path: "charts/${{ matrix.chart }}"
           format: spdx-json
