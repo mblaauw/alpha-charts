@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mblaauw/alpha-quant/main/docs/assets/logo.png">
-    <img src="https://raw.githubusercontent.com/mblaauw/alpha-quant/main/docs/assets/logo.png" width="180" alt="Alpha Charts">
+    <source media="(prefers-color-scheme: dark)" srcset="{LOGO}">
+    <img src="{LOGO}" width="180" alt="Alpha Charts">
   </picture>
 </p>
 
