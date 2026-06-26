@@ -1,0 +1,99 @@
+# Default values for alpha-quant.
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/mblaauw/alpha-quant
+  tag: latest
+  pullPolicy: Always
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+service:
+  type: ClusterIP
+  port: 8501
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: quant.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+persistence:
+  enabled: true
+  size: 10Gi
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  annotations: {}
+
+env:
+  dataMode: live
+  lakeMode: rest
+  lakeBaseUrl: http://alpha-lake:8000
+  dashboardHost: "0.0.0.0"
+  dashboardPort: "8501"
+  refreshSeconds: "60"
+  stalenessHaltHours: "30"
+  maxPositions: "10"
+  initialCapital: "100000"
+  maxDrawdownPct: "15.0"
+  stopAtrMult: "2.0"
+
+secrets:
+  lakeApiKey: ""
+
+resources: {}
+  # limits:
+  #   cpu: 1
+  #   memory: 1Gi
+  # requests:
+  #   cpu: 500m
+  #   memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage:
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+probes:
+  liveness:
+    enabled: true
+    path: /health
+    initialDelaySeconds: 30
+    periodSeconds: 10
+  readiness:
+    enabled: true
+    path: /health
+    initialDelaySeconds: 10
+    periodSeconds: 5
+  startup:
+    enabled: false
+    path: /health
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    failureThreshold: 30
+
+podAnnotations: {}
+podLabels: {}
+
+priorityClassName: ""

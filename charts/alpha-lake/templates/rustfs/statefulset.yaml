@@ -1,0 +1,88 @@
+{{- if .Values.rustfs.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "alpha-lake.fullname" . }}-rustfs
+  labels:
+    {{- include "alpha-lake.labels" . | nindent 4 }}
+    component: rustfs
+spec:
+  serviceName: {{ include "alpha-lake.fullname" . }}-rustfs
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "alpha-lake.selectorLabels" . | nindent 6 }}
+      component: rustfs
+  template:
+    metadata:
+      labels:
+        {{- include "alpha-lake.labels" . | nindent 8 }}
+        component: rustfs
+    spec:
+      {{- with .Values.rustfs.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.rustfs.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.rustfs.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: rustfs
+          image: "{{ .Values.rustfs.image.repository }}:{{ .Values.rustfs.image.tag }}"
+          imagePullPolicy: {{ .Values.rustfs.image.pullPolicy }}
+          command:
+            - server
+            - /data
+            - --console-address
+            - ":{{ .Values.rustfs.ports.console }}"
+          ports:
+            - name: s3
+              containerPort: {{ .Values.rustfs.ports.s3 }}
+              protocol: TCP
+            - name: console
+              containerPort: {{ .Values.rustfs.ports.console }}
+              protocol: TCP
+          env:
+            - name: RUSTFS_ACCESS_KEY
+              value: {{ .Values.rustfs.accessKey }}
+            - name: RUSTFS_SECRET_KEY
+              value: {{ .Values.rustfs.secretKey }}
+          livenessProbe:
+            exec:
+              command:
+                - pgrep
+                - rustfs
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            exec:
+              command:
+                - pgrep
+                - rustfs
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.rustfs.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  {{- if .Values.rustfs.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - {{ .Values.rustfs.persistence.accessMode }}
+        resources:
+          requests:
+            storage: {{ .Values.rustfs.persistence.size }}
+    {{- if .Values.rustfs.persistence.storageClass }}
+        storageClassName: {{ .Values.rustfs.persistence.storageClass }}
+    {{- end }}
+  {{- end }}
+{{- end }}

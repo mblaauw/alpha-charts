@@ -1,0 +1,124 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "alpha-quant.fullname" . }}
+  labels:
+    {{- include "alpha-quant.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "alpha-quant.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "alpha-quant.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "alpha-quant.serviceAccountName" . }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["alpha-quant"]
+          args:
+            - dashboard
+            - --host
+            - {{ .Values.env.dashboardHost | quote }}
+            - --port
+            - {{ .Values.env.dashboardPort | quote }}
+          env:
+            - name: ALPHA_QUANT_DATA__MODE
+              value: {{ .Values.env.dataMode }}
+            - name: ALPHA_QUANT_LAKE__MODE
+              value: {{ .Values.env.lakeMode }}
+            - name: ALPHA_QUANT_LAKE__BASE_URL
+              value: {{ .Values.env.lakeBaseUrl }}
+            - name: ALPHA_QUANT_DASHBOARD__HOST
+              value: {{ .Values.env.dashboardHost }}
+            - name: ALPHA_QUANT_DASHBOARD__PORT
+              value: {{ .Values.env.dashboardPort }}
+            - name: ALPHA_QUANT_DASHBOARD__REFRESH_SECONDS
+              value: {{ .Values.env.refreshSeconds }}
+            - name: ALPHA_QUANT_DATA__STALENESS_HALT_HOURS
+              value: {{ .Values.env.stalenessHaltHours }}
+            - name: ALPHA_QUANT_PORTFOLIO__MAX_POSITIONS
+              value: {{ .Values.env.maxPositions }}
+            - name: ALPHA_QUANT_PORTFOLIO__INITIAL_CAPITAL
+              value: {{ .Values.env.initialCapital }}
+            - name: ALPHA_QUANT_RISK__MAX_DRAWDOWN_PCT
+              value: {{ .Values.env.maxDrawdownPct }}
+            - name: ALPHA_QUANT_RISK__STOP_ATR_MULT
+              value: {{ .Values.env.stopAtrMult }}
+            - name: ALPHA_LAKE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "alpha-quant.fullname" . }}
+                  key: lake-api-key
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          {{- if .Values.probes.liveness.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.liveness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+          {{- end }}
+          {{- if .Values.probes.readiness.enabled }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.readiness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+          {{- end }}
+          {{- if .Values.probes.startup.enabled }}
+          startupProbe:
+            httpGet:
+              path: {{ .Values.probes.startup.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.startup.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.startup.periodSeconds }}
+            failureThreshold: {{ .Values.probes.startup.failureThreshold }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          {{- if .Values.persistence.enabled }}
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          {{- end }}
+      {{- if .Values.persistence.enabled }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "alpha-quant.fullname" . }}
+      {{- end }}

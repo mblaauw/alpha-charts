@@ -1,0 +1,164 @@
+# Default values for alpha-lake.
+
+# -- App server configuration
+app:
+  image:
+    repository: ghcr.io/mblaauw/alpha-lake
+    tag: latest
+    pullPolicy: Always
+
+  replicaCount: 1
+
+  command:
+    - alpha-lake
+    - serve
+    - --host
+    - "0.0.0.0"
+    - --port
+    - "8000"
+
+  service:
+    type: ClusterIP
+    port: 8000
+
+  resources: {}
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
+
+  probes:
+    liveness:
+      enabled: true
+      path: /v1/health
+      initialDelaySeconds: 30
+      periodSeconds: 15
+    readiness:
+      enabled: true
+      path: /v1/health
+      initialDelaySeconds: 15
+      periodSeconds: 10
+
+  podAnnotations: {}
+  podLabels: {}
+
+# -- PostgreSQL (built-in by default, disable for external)
+postgres:
+  enabled: true
+
+  image:
+    repository: postgres
+    tag: 17-alpine
+    pullPolicy: IfNotPresent
+
+  port: 5432
+  database: lake_catalog
+  user: lake
+  password: lake
+
+  persistence:
+    enabled: true
+    size: 50Gi
+    storageClass: ""
+    accessMode: ReadWriteOnce
+
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# -- RustFS S3 storage (built-in by default, disable for external)
+rustfs:
+  enabled: true
+
+  image:
+    repository: rustfs/rustfs
+    tag: latest
+    pullPolicy: IfNotPresent
+
+  ports:
+    s3: 9000
+    console: 9001
+
+  accessKey: rustfsadmin
+  secretKey: rustfsadmin
+
+  persistence:
+    enabled: true
+    size: 100Gi
+    storageClass: ""
+    accessMode: ReadWriteOnce
+
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# -- External endpoint overrides (used when postgres or rustfs is disabled)
+external:
+  postgres:
+    host: ""
+    port: 5432
+    database: lake_catalog
+    user: lake
+    password: lake
+
+  s3:
+    endpoint: ""
+    accessKey: ""
+    secretKey: ""
+    useSsl: false
+
+# -- Quality / reconciliation defaults
+quality:
+  barsMaxStalenessDays: 2
+  haltOnStalePrices: true
+  earningsCalendarMaxStalenessDays: 7
+  fundamentalsMaxStalenessDays: 30
+  insiderTxMaxStalenessDays: 3
+  socialPostsMaxStalenessDays: 1
+  entityMentionsMaxStalenessDays: 1
+  newsArticlesMaxStalenessDays: 1
+  sentimentAnnotationsMaxStalenessDays: 2
+  attentionMetricsMaxStalenessDays: 1
+  securityMasterMaxStalenessDays: 7
+
+secrets:
+  eodhdApiKey: ""
+  tiingoApiKey: ""
+  alpacaApiKeyId: ""
+  alpacaApiSecretKey: ""
+  alphavApiKey: ""
+  openfigiApiKey: ""
+  redditApiKey: ""
+  quiverApiKey: ""
+  marketauxApiKey: ""
+  finnhubApiKey: ""
+  fmpApiKey: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: lake.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+priorityClassName: ""

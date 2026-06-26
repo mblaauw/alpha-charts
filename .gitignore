@@ -1,0 +1,4 @@
+*.tgz
+*.lock
+index.yaml
+.DS_Store

@@ -1,0 +1,60 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "alpha-lake.fullname" . }}
+  labels:
+    {{- include "alpha-lake.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.app.service.type }}
+  ports:
+    - port: {{ .Values.app.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "alpha-lake.selectorLabels" . | nindent 4 }}
+    component: app
+---
+{{- if .Values.postgres.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "alpha-lake.fullname" . }}-postgres
+  labels:
+    {{- include "alpha-lake.labels" . | nindent 4 }}
+    component: postgres
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.postgres.port }}
+      targetPort: postgres
+      protocol: TCP
+      name: postgres
+  selector:
+    {{- include "alpha-lake.selectorLabels" . | nindent 4 }}
+    component: postgres
+{{- end }}
+---
+{{- if .Values.rustfs.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "alpha-lake.fullname" . }}-rustfs
+  labels:
+    {{- include "alpha-lake.labels" . | nindent 4 }}
+    component: rustfs
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.rustfs.ports.s3 }}
+      targetPort: s3
+      protocol: TCP
+      name: s3
+    - port: {{ .Values.rustfs.ports.console }}
+      targetPort: console
+      protocol: TCP
+      name: console
+  selector:
+    {{- include "alpha-lake.selectorLabels" . | nindent 4 }}
+    component: rustfs
+{{- end }}

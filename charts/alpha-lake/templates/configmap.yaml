@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "alpha-lake.fullname" . }}-config
+  labels:
+    {{- include "alpha-lake.labels" . | nindent 4 }}
+data:
+  stack.toml: |
+    [lake]
+    runtime = "stack"
+    catalog = "{{ include "alpha-lake.catalogUrl" . }}"
+    canonical_data_path = "s3://lake/"
+    raw_archive_uri = "s3://lake/raw/"
+    calendar_version = "4.13.2"
+    synthetic_mode = false
+
+    [s3]
+    endpoint = "{{ include "alpha-lake.s3Endpoint" . }}"
+    url_style = "path"
+    use_ssl = {{ include "alpha-lake.s3UseSsl" . }}
+
+    [quality.bars]
+    max_staleness_days = {{ .Values.quality.barsMaxStalenessDays }}
+    halt_on_stale_prices = {{ .Values.quality.haltOnStalePrices | ternary "true" "false" }}
+
+    [quality.earnings_calendar]
+    max_staleness_days = {{ .Values.quality.earningsCalendarMaxStalenessDays }}
+
+    [quality.fundamentals]
+    max_staleness_days = {{ .Values.quality.fundamentalsMaxStalenessDays }}
+
+    [quality.insider_tx]
+    max_staleness_days = {{ .Values.quality.insiderTxMaxStalenessDays }}
+
+    [quality.social_posts]
+    max_staleness_days = {{ .Values.quality.socialPostsMaxStalenessDays }}
+
+    [quality.entity_mentions]
+    max_staleness_days = {{ .Values.quality.entityMentionsMaxStalenessDays }}
+
+    [quality.news_articles]
+    max_staleness_days = {{ .Values.quality.newsArticlesMaxStalenessDays }}
+
+    [quality.sentiment_annotations]
+    max_staleness_days = {{ .Values.quality.sentimentAnnotationsMaxStalenessDays }}
+
+    [quality.attention_metrics]
+    max_staleness_days = {{ .Values.quality.attentionMetricsMaxStalenessDays }}
+
+    [quality.security_master]
+    max_staleness_days = {{ .Values.quality.securityMasterMaxStalenessDays }}
+
+    [transport]
+    dashboard_enabled = true
+
+    [readouts]
+    profile_file = ""
+    benchmark_symbol = "SPY"
