@@ -1,0 +1,50 @@
+apiVersion: v1
+entries:
+  alpha-lake:
+  - apiVersion: v2
+    appVersion: 0.1.0-alpha.1
+    created: "2026-06-26T14:28:19.914070125Z"
+    description: Stack-first, tri-temporal market-data lakehouse — ingests, archives,
+      validates, and serves point-in-time market facts
+    digest: 05184823d2a828f15e2063e1765b099511a0f0d91d399568943b5881bc542c1b
+    home: https://github.com/mblaauw/alpha-lake
+    icon: https://raw.githubusercontent.com/mblaauw/alpha-quant/main/docs/assets/logo.png
+    keywords:
+    - market-data
+    - lakehouse
+    - quantitative
+    - trading
+    kubeVersion: '>=1.25'
+    maintainers:
+    - name: mblaauw
+    name: alpha-lake
+    sources:
+    - https://github.com/mblaauw/alpha-lake
+    type: application
+    urls:
+    - https://mblaauw.github.io/alpha-charts/alpha-lake-0.1.0.tgz
+    version: 0.1.0
+  alpha-quant:
+  - apiVersion: v2
+    appVersion: 0.1.0-alpha.1
+    created: "2026-06-26T14:28:19.914788464Z"
+    description: Deterministic strategy-policy and paper-trading engine dashboard
+    digest: bbfbce06fb5a085dcb68432ccdb5abe6359189d37ff8baf16f18a3ac663f5cf3
+    home: https://github.com/mblaauw/alpha-quant
+    icon: https://raw.githubusercontent.com/mblaauw/alpha-quant/main/docs/assets/logo.png
+    keywords:
+    - trading
+    - quantitative
+    - alpha
+    - backtesting
+    kubeVersion: '>=1.25'
+    maintainers:
+    - name: mblaauw
+    name: alpha-quant
+    sources:
+    - https://github.com/mblaauw/alpha-quant
+    type: application
+    urls:
+    - https://mblaauw.github.io/alpha-charts/alpha-quant-0.1.0.tgz
+    version: 0.1.0
+generated: "2026-06-26T14:28:19.912927495Z"
