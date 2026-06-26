@@ -1,0 +1,77 @@
+suite: alpha-quant deployment
+templates:
+  - deployment.yaml
+values:
+  - ../values.yaml
+release:
+  name: alpha-quant
+  namespace: default
+
+tests:
+  - it: should create a deployment
+    asserts:
+      - isKind:
+          of: Deployment
+      - hasDocuments:
+          count: 1
+
+  - it: should set correct image and command
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/mblaauw/alpha-quant:latest
+      - equal:
+          path: spec.template.spec.containers[0].command
+          value: ["alpha-quant"]
+      - equal:
+          path: spec.template.spec.containers[0].args
+          value: ["dashboard", "--host", "0.0.0.0", "--port", "8501"]
+
+  - it: should set environment variables
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[0].name
+          value: ALPHA_QUANT_DATA__MODE
+      - equal:
+          path: spec.template.spec.containers[0].env[0].value
+          value: live
+      - equal:
+          path: spec.template.spec.containers[0].env[1].name
+          value: ALPHA_QUANT_LAKE__MODE
+      - equal:
+          path: spec.template.spec.containers[0].env[1].value
+          value: rest
+
+  - it: should reference API key from secret
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[12].name
+          value: ALPHA_LAKE_API_KEY
+      - equal:
+          path: spec.template.spec.containers[0].env[12].valueFrom.secretKeyRef.name
+          value: alpha-quant
+      - equal:
+          path: spec.template.spec.containers[0].env[12].valueFrom.secretKeyRef.key
+          value: lake-api-key
+
+  - it: should mount PVC
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].name
+          value: data
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /app/data
+      - equal:
+          path: spec.template.spec.volumes[0].name
+          value: data
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: alpha-quant
+
+  - it: should have liveness and readiness probes
+    asserts:
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe

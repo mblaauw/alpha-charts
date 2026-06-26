@@ -1,0 +1,41 @@
+📈 Alpha-Quant v{{ .Chart.AppVersion }} deployed successfully!
+
+  Chart:     {{ .Chart.Name }}-{{ .Chart.Version }}
+  Namespace: {{ .Release.Namespace }}
+  Release:   {{ .Release.Name }}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📍 **Dashboard**
+  {{ if .Values.ingress.enabled -}}
+  https://{{ (index .Values.ingress.hosts 0).host }}
+  {{- else -}}
+  kubectl port-forward svc/{{ include "alpha-quant.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+  http://localhost:{{ .Values.service.port }}/
+  {{- end }}
+
+🔗 **Alpha-Lake connection**
+  Base URL: {{ .Values.env.lakeBaseUrl }}
+  Mode:     {{ .Values.env.lakeMode }}
+  Data:     {{ .Values.env.dataMode }}
+
+{{- if .Values.persistence.enabled }}
+💾 **Persistent storage**
+  PVC:      {{ include "alpha-quant.fullname" . }}
+  Size:     {{ .Values.persistence.size }}
+  Mount:    /app/data
+{{- end }}
+
+🔑 **Required action**
+  Set the Alpha-Lake API key if not already configured:
+    kubectl patch secret {{ include "alpha-quant.fullname" . }} \
+      -p '{"data":{"lake-api-key":"'$(echo -n 'your-key' | base64)'"}}'
+
+🚀 **Quick start**
+  kubectl exec deploy/{{ include "alpha-quant.fullname" . }} -- alpha-quant run --as-of $(date -u +%Y-%m-%dT20:00:00Z)
+
+📖 **Documentation**
+  https://github.com/mblaauw/alpha-quant
+
+💡 **Need help?**
+  https://github.com/mblaauw/alpha-charts/issues

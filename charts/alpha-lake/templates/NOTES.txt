@@ -1,0 +1,48 @@
+🎣 Alpha-Lake v{{ .Chart.AppVersion }} deployed successfully!
+
+  Chart:     {{ .Chart.Name }}-{{ .Chart.Version }}
+  Namespace: {{ .Release.Namespace }}
+  Release:   {{ .Release.Name }}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📍 **Dashboard**
+  {{ if .Values.ingress.enabled -}}
+  https://{{ (index .Values.ingress.hosts 0).host }}
+  {{- else -}}
+  kubectl port-forward svc/{{ include "alpha-lake.fullname" . }} {{ .Values.app.service.port }}:{{ .Values.app.service.port }}
+  http://localhost:{{ .Values.app.service.port }}/
+  {{- end }}
+
+🔌 **REST API**
+  {{ if .Values.ingress.enabled -}}
+  https://{{ (index .Values.ingress.hosts 0).host }}/v1/health
+  {{- else -}}
+  kubectl port-forward svc/{{ include "alpha-lake.fullname" . }} {{ .Values.app.service.port }}:{{ .Values.app.service.port }}
+  curl http://localhost:{{ .Values.app.service.port }}/v1/health
+  {{- end }}
+
+{{- if .Values.postgres.enabled }}
+🗄️  **PostgreSQL** (internal)
+  Host:     {{ include "alpha-lake.fullname" . }}-postgres
+  Port:     {{ .Values.postgres.port }}
+  Database: {{ .Values.postgres.database }}
+  User:     {{ .Values.postgres.user }}
+{{- end }}
+
+{{- if .Values.rustfs.enabled }}
+📦 **RustFS S3** (internal)
+  Endpoint: http://{{ include "alpha-lake.fullname" . }}-rustfs:{{ .Values.rustfs.ports.s3 }}
+  Console:  http://{{ include "alpha-lake.fullname" . }}-rustfs:{{ .Values.rustfs.ports.console }}
+  Access:   {{ .Values.rustfs.accessKey }} / {{ .Values.rustfs.secretKey }}
+{{- end }}
+
+🚀 **Quick start (ingest data)**
+  kubectl exec deploy/{{ include "alpha-lake.fullname" . }} -- alpha-lake ingest --market-bars
+  kubectl exec deploy/{{ include "alpha-lake.fullname" . }} -- alpha-lake compute-indicators
+
+📖 **Documentation**
+  https://github.com/mblaauw/alpha-lake
+
+💡 **Need help?**
+  https://github.com/mblaauw/alpha-charts/issues

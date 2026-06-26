@@ -1,18 +1,42 @@
 apiVersion: v2
 name: alpha-lake
-description: Stack-first, tri-temporal market-data lakehouse — ingests, archives, validates, and serves point-in-time market facts
+description: |
+  Stack-first, tri-temporal market-data lakehouse.
+  Ingests, archives, validates, and serves point-in-time-correct market facts
+  to notebooks, backtests, dashboards, ML, and trading systems.
+
+  Ships with optional PostgreSQL catalog and RustFS S3-compatible storage.
 type: application
 version: 0.1.0
 appVersion: 0.1.0-alpha.1
-kubeVersion: ">=1.25"
+kubeVersion: ">=1.25.0-0"
+
 home: https://github.com/mblaauw/alpha-lake
 sources:
   - https://github.com/mblaauw/alpha-lake
+  - https://github.com/mblaauw/alpha-charts
+
 maintainers:
   - name: mblaauw
+    email: m@blaauw.io
+    url: https://github.com/mblaauw
+
 keywords:
   - market-data
   - lakehouse
-  - quantitative
+  - quantitative-finance
   - trading
+  - fastapi
+  - postgresql
+  - s3
+
+annotations:
+  category: Infrastructure
+  licenses: Apache-2.0
+  "artifacthub.io/changes": |
+    - Initial release
+  "artifacthub.io/containsSecurityUpdates": "false"
+  "artifacthub.io/category": "data-store"
+  "artifacthub.io/crds": ""
+
 icon: https://raw.githubusercontent.com/mblaauw/alpha-quant/main/docs/assets/logo.png

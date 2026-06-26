@@ -1,0 +1,56 @@
+suite: alpha-lake services
+templates:
+  - service.yaml
+values:
+  - ../values.yaml
+release:
+  name: alpha-lake
+
+tests:
+  - it: should create app service
+    documentSelector:
+      path: metadata.name
+      value: alpha-lake
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.ports[0].port
+          value: 8000
+      - equal:
+          path: spec.ports[0].name
+          value: http
+
+  - it: should create postgres service
+    documentSelector:
+      path: metadata.name
+      value: alpha-lake-postgres
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.ports[0].port
+          value: 5432
+      - equal:
+          path: spec.ports[0].name
+          value: postgres
+
+  - it: should create rustfs service
+    documentSelector:
+      path: metadata.name
+      value: alpha-lake-rustfs
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.ports[0].port
+          value: 9000
+      - equal:
+          path: spec.ports[0].name
+          value: s3
+      - equal:
+          path: spec.ports[1].port
+          value: 9001
+      - equal:
+          path: spec.ports[1].name
+          value: console

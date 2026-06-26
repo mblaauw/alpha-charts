@@ -157,6 +157,19 @@ ingress:
           pathType: Prefix
   tls: []
 
+networkPolicy:
+  enabled: false
+  ingressRules: []
+    # - from:
+    #     - namespaceSelector:
+    #         matchLabels:
+    #           kubernetes.io/metadata.name: ingress-nginx
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+  # maxUnavailable: 1
+
 nodeSelector: {}
 tolerations: []
 affinity: {}

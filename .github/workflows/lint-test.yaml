@@ -1,13 +1,31 @@
-name: Lint & Test Charts
+name: Validate
 
 on:
   pull_request:
+    branches: [main]
     paths:
       - "charts/**"
+      - "ct.yaml"
       - ".github/workflows/lint-test.yaml"
+      - ".github/actions/**"
+  push:
+    branches: [main]
+    paths:
+      - "charts/**"
+      - "ct.yaml"
+      - ".github/workflows/lint-test.yaml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HELM_VERSION: v3.16.2
+  KUBERNETES_VERSIONS: '["1.28", "1.29", "1.30", "1.31"]'
 
 jobs:
   lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,35 +33,121 @@ jobs:
       - name: Set up Helm
         uses: azure/setup-helm@v4
         with:
-          version: latest
+          version: ${{ env.HELM_VERSION }}
 
-      - name: Lint alpha-lake
-        run: helm lint charts/alpha-lake
+      - name: Set up chart-testing
+        uses: helm/chart-testing-action@v2.7.0
 
-      - name: Lint alpha-quant
-        run: helm lint charts/alpha-quant
+      - name: Lint charts
+        run: ct lint --config ct.yaml --all --validate-maintainers=false
 
-      - name: Template alpha-lake
-        run: helm template alpha-lake charts/alpha-lake
+      - name: Lint with strict Helm
+        run: |
+          helm lint charts/alpha-lake --strict
+          helm lint charts/alpha-quant --strict
 
-      - name: Template alpha-quant
-        run: helm template alpha-quant charts/alpha-quant
+      - name: Template all configurations
+        run: |
+          echo "=== alpha-lake (default) ==="
+          helm template alpha-lake charts/alpha-lake > /dev/null
+          echo "=== alpha-lake (external mode) ==="
+          helm template alpha-lake charts/alpha-lake \
+            --set postgres.enabled=false \
+            --set rustfs.enabled=false \
+            --set external.postgres.host=pg.example.com \
+            --set external.s3.endpoint=s3.example.com:9000 > /dev/null
+          echo "=== alpha-lake (ingress) ==="
+          helm template alpha-lake charts/alpha-lake \
+            --set ingress.enabled=true > /dev/null
+          echo "=== alpha-quant (default) ==="
+          helm template alpha-quant charts/alpha-quant > /dev/null
+          echo "=== alpha-quant (no persistence) ==="
+          helm template alpha-quant charts/alpha-quant \
+            --set persistence.enabled=false > /dev/null
+          echo "=== alpha-quant (ingress) ==="
+          helm template alpha-quant charts/alpha-quant \
+            --set ingress.enabled=true > /dev/null
+          echo "All templates rendered successfully."
 
-      - name: Template alpha-lake (external mode)
-        run: >
-          helm template alpha-lake charts/alpha-lake
-          --set postgres.enabled=false
-          --set rustfs.enabled=false
-          --set external.postgres.host=external-pg.example.com
-          --set external.s3.endpoint=external-s3.example.com:9000
+  validate-manifests:
+    name: Validate K8s Manifests
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        k8s: ["1.28", "1.29", "1.30", "1.31"]
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Template alpha-quant (no persistence)
-        run: >
-          helm template alpha-quant charts/alpha-quant
-          --set persistence.enabled=false
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
 
-      - name: Template alpha-lake (with ingress)
-        run: >
-          helm template alpha-lake charts/alpha-lake
-          --set ingress.enabled=true
-          --set ingress.hosts[0].host=lake.mycluster.local
+      - name: Validate alpha-late against K8s ${{ matrix.k8s }}
+        uses: ministryofjustice/kubeconform-action@v1
+        with:
+          files: |
+            helm template alpha-lake charts/alpha-lake
+          kubernetesVersion: ${{ matrix.k8s }}
+          schemaLocal: ""
+          strict: true
+          verbose: true
+          output: summary
+
+      - name: Validate alpha-quant against K8s ${{ matrix.k8s }}
+        uses: ministryofjustice/kubeconform-action@v1
+        with:
+          files: |
+            helm template alpha-quant charts/alpha-quant
+          kubernetesVersion: ${{ matrix.k8s }}
+          schemaLocal: ""
+          strict: true
+          verbose: true
+          output: summary
+
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Install helm-unittest
+        run: helm plugin install https://github.com/helm-unittest/helm-unittest.git
+
+      - name: Run unit tests (alpha-lake)
+        run: helm unittest --helm3 -f 'tests/**/*.yaml' charts/alpha-lake
+
+      - name: Run unit tests (alpha-quant)
+        run: helm unittest --helm3 -f 'tests/**/*.yaml' charts/alpha-quant
+
+  api-version-check:
+    name: API Version Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Install Pluto
+        run: |
+          curl -sL https://github.com/FairwindsOps/pluto/releases/download/v5.21.1/pluto_5.21.1_linux_amd64.tar.gz | tar xz
+          sudo mv pluto /usr/local/bin/
+
+      - name: Check for deprecated APIs (alpha-lake)
+        run: |
+          helm template alpha-lake charts/alpha-lake > /tmp/alpha-lake.yaml
+          pluto detect-files -d /tmp/alpha-lake.yaml --ignore-deprecations --target-versions "k8s=v1.31.0"
+
+      - name: Check for deprecated APIs (alpha-quant)
+        run: |
+          helm template alpha-quant charts/alpha-quant > /tmp/alpha-quant.yaml
+          pluto detect-files -d /tmp/alpha-quant.yaml --ignore-deprecations --target-versions "k8s=v1.31.0"

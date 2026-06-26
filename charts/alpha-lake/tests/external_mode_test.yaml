@@ -1,0 +1,30 @@
+suite: alpha-lake external mode
+templates:
+  - deployment.yaml
+  - service.yaml
+  - postgres/statefulset.yaml
+  - rustfs/statefulset.yaml
+values:
+  - ../values.yaml
+release:
+  name: alpha-lake
+set:
+  postgres.enabled: false
+  rustfs.enabled: false
+  external.postgres.host: external-pg.example.com
+  external.s3.endpoint: external-s3.example.com:9000
+
+tests:
+  - it: should not render postgres or rustfs statefulsets
+    asserts:
+      - hasDocuments:
+          count: 2  # only deployment and service
+
+  - it: should use external postgres hostname in init container
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command
+          pattern: external-pg\.example\.com

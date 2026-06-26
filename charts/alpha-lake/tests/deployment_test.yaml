@@ -1,0 +1,79 @@
+suite: alpha-lake deployment
+templates:
+  - deployment.yaml
+values:
+  - ../values.yaml
+release:
+  name: alpha-lake
+  namespace: default
+
+tests:
+  - it: should create a deployment
+    asserts:
+      - isKind:
+          of: Deployment
+      - hasDocuments:
+          count: 1
+      - matchRegex:
+          path: metadata.name
+          pattern: alpha-lake$
+
+  - it: should set correct app label
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels.component
+          value: app
+
+  - it: should set correct image and command
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/mblaauw/alpha-lake:latest
+      - equal:
+          path: spec.template.spec.containers[0].command
+          value: ["alpha-lake", "serve", "--host", "0.0.0.0", "--port", "8000"]
+
+  - it: should mount config volume
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0].name
+          value: config
+      - equal:
+          path: spec.template.spec.volumes[0].configMap.name
+          value: alpha-lake-config
+
+  - it: should reference secrets from envFrom
+    asserts:
+      - exists:
+          path: spec.template.spec.containers[0].envFrom
+      - equal:
+          path: spec.template.spec.containers[0].envFrom[0].secretRef.name
+          value: alpha-lake
+
+  - it: should set ALPHA_LAKE_CONFIG env var
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[0].name
+          value: ALPHA_LAKE_CONFIG
+      - equal:
+          path: spec.template.spec.containers[0].env[0].value
+          value: /config/stack.toml
+
+  - it: should have liveness and readiness probes
+    asserts:
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+
+  - it: should have init containers
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 2
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-postgres
+      - equal:
+          path: spec.template.spec.initContainers[1].name
+          value: wait-for-rustfs

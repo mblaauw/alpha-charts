@@ -69,6 +69,14 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   targetMemoryUtilizationPercentage:
 
+networkPolicy:
+  enabled: false
+  ingressRules: []
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
 nodeSelector: {}
 
 tolerations: []

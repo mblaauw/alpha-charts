@@ -1,0 +1,57 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:disableTypesNodeMajor",
+    ":enablePreCommit",
+    ":semanticCommits"
+  ],
+  "labels": ["dependencies"],
+  "rebaseWhen": "conflicted",
+  "timezone": "UTC",
+  "schedule": ["before 8am on Monday"],
+  "packageRules": [
+    {
+      "description": "Update Helm chart versions and app versions",
+      "matchFileNames": ["charts/**/Chart.yaml"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Helm chart dependencies",
+      "enabled": true
+    },
+    {
+      "description": "Update Docker image tags in values.yaml",
+      "matchFileNames": ["charts/**/values.yaml"],
+      "matchManagers": ["regex"],
+      "groupName": "Container image versions"
+    },
+    {
+      "description": "Group GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    }
+  ],
+  "regexManagers": [
+    {
+      "description": "Update container image tags in values.yaml",
+      "fileMatch": ["charts/.*/values\\.yaml$"],
+      "matchStrings": [
+        "tag: (?<currentValue>.*?)\\n"
+      ],
+      "depNameTemplate": "ghcr.io/mblaauw/alpha-lake",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "semver"
+    },
+    {
+      "fileMatch": ["charts/.*/values\\.yaml$"],
+      "matchStrings": [
+        "tag: (?<currentValue>.*?)\\n"
+      ],
+      "depNameTemplate": "ghcr.io/mblaauw/alpha-quant",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "pre-commit": {
+    "enabled": true
+  }
+}

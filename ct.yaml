@@ -1,0 +1,12 @@
+# chart-testing configuration — https://github.com/helm/chart-testing
+target-branch: main
+chart-dirs:
+  - charts
+chart-repos:
+  - bitnami=https://charts.bitnami.com/bitnami
+helm-extra-args: --timeout 300s
+validate-maintainers: true
+check-version-increment: false
+remote: origin
+upgrade: false
+skip-missing-values: true

@@ -1,4 +1,26 @@
+# Helm
 *.tgz
-*.lock
 index.yaml
+Chart.lock
+
+# Build
+docs/*.tgz
+docs/index.yaml
+/tmp/
+
+# IDE
 .DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+*.local
+
+# Python (local tooling)
+__pycache__/
+*.pyc
+.venv/

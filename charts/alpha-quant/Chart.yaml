@@ -1,18 +1,41 @@
 apiVersion: v2
 name: alpha-quant
-description: Deterministic strategy-policy and paper-trading engine dashboard
+description: |
+  Deterministic strategy-policy and paper-trading engine dashboard.
+  Consumes point-in-time market facts exclusively from Alpha-Lake through
+  a versioned authenticated REST API. Owns decisions, portfolio controls,
+  paper execution, journals, and replay.
 type: application
 version: 0.1.0
 appVersion: 0.1.0-alpha.1
-kubeVersion: ">=1.25"
+kubeVersion: ">=1.25.0-0"
+
 home: https://github.com/mblaauw/alpha-quant
 sources:
   - https://github.com/mblaauw/alpha-quant
+  - https://github.com/mblaauw/alpha-charts
+
 maintainers:
   - name: mblaauw
+    email: m@blaauw.io
+    url: https://github.com/mblaauw
+
 keywords:
   - trading
-  - quantitative
-  - alpha
+  - quantitative-finance
   - backtesting
+  - portfolio-management
+  - paper-trading
+  - streamlit
+  - dashboard
+
+annotations:
+  category: Finance
+  licenses: MIT
+  "artifacthub.io/changes": |
+    - Initial release
+  "artifacthub.io/containsSecurityUpdates": "false"
+  "artifacthub.io/category": "data-store"
+  "artifacthub.io/crds": ""
+
 icon: https://raw.githubusercontent.com/mblaauw/alpha-quant/main/docs/assets/logo.png
